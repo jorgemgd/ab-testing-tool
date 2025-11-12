@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-R-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A/B Testing Toolkit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for a cleaner look */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Style for the active tab */
+        .tab-btn.active {
+            border-bottom-color: #3b82f6; /* blue-500 */
+            color: #3b82f6;
+            font-weight: 600;
+        }
+        /* Hide inactive tab content */
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 p-4 md:p-10">
+
+    <div class="max-w-3xl mx-auto bg-white shadow-lg rounded-lg overflow-hidden">
+        <header class="p-6 bg-blue-600 text-white">
+            <h1 class="text-3xl font-bold">A/B Testing Calculator Toolkit</h1>
+            <p class="mt-1 text-blue-100">Tool for your experimentation needs.</p>
+        </header>
+
+        <!-- Tab Navigation -->
+        <nav class="flex border-b border-gray-200">
+            <button class="tab-btn flex-1 py-4 px-6 text-center text-gray-600 hover:bg-gray-50 border-b-2 border-transparent transition duration-150 ease-in-out focus:outline-none active" data-tab="sample-size">
+                Sample Size
+            </button>
+            <button class="tab-btn flex-1 py-4 px-6 text-center text-gray-600 hover:bg-gray-50 border-b-2 border-transparent transition duration-150 ease-in-out focus:outline-none" data-tab="chi-squared">
+                Chi-Squared
+            </button>
+        </nav>
+
+        <!-- Tab Content -->
+        <main class="p-6 md:p-8">
+
+            <!-- Sample Size Calculator -->
+            <div id="sample-size" class="tab-content active">
+                <h2 class="text-2xl font-semibold mb-4 text-gray-700">Sample Size Calculator (for Proportions)</h2>
+                <p class="mb-6 text-gray-600">Calculates the sample size needed per variation, given a baseline conversion rate and the minimum effect you wish to detect.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div>
+                        <label for="ss-baseline" class="block text-sm font-medium text-gray-700">Baseline Conversion Rate (%)</label>
+                        <input type="number" id="ss-baseline" value="5" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="ss-effect-type" class="block text-sm font-medium text-gray-700">Effect Type</label>
+                        <select id="ss-effect-type" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            <option value="relative" selected>Relative</option>
+                            <option value="absolute">Absolute</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="ss-mde" id="ss-mde-label" class="block text-sm font-medium text-gray-700">Minimum Relative Effect (%)</label>
+                        <input type="number" id="ss-mde" value="10" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="ss-alpha" class="block text-sm font-medium text-gray-700">Significance Level (α)</label>
+                        <input type="number" id="ss-alpha" value="0.05" step="0.01" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="ss-power" class="block text-sm font-medium text-gray-700">Statistical Power (1 - β)</label>
+                        <input type="number" id="ss-power" value="0.80" step="0.01" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+                
+                <button id="calc-ss" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-md transition duration-150 ease-in-out">Calculate</button>
+                
+                <div id="ss-result" class="mt-6 p-4 bg-gray-50 rounded-lg hidden">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-2">Result:</h3>
+                    <p class="text-3xl font-bold text-blue-600" id="ss-n"></p>
+                    <p class="text-sm text-gray-600 mt-2">Baseline rate: <span id="ss-p1"></span>%</p>
+                    <p class="text-sm text-gray-600">Variant rate: <span id="ss-p2"></span>%</p>
+                </div>
+            </div>
+
+            <!-- Chi-Squared Calculator -->
+            <div id="chi-squared" class="tab-content">
+                <h2 class="text-2xl font-semibold mb-4 text-gray-700">Chi-Squared Test (for Proportions)</h2>
+                <p class="mb-6 text-gray-600">Compares the conversion rates of two groups (e.g., signups, clicks).</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 mb-6">
+                    <!-- Group A -->
+                    <fieldset class="border border-gray-300 p-4 rounded-md">
+                        <legend class="px-2 font-medium text-gray-700">Group A (Control)</legend>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="chi-conv-a" class="block text-sm font-medium text-gray-700">Conversions (A)</label>
+                                <input type="number" id="chi-conv-a" value="100" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label for="chi-vis-a" class="block text-sm font-medium text-gray-700">Visitors (A)</label>
+                                <input type="number" id="chi-vis-a" value="1000" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+                        <p class="mt-3 text-sm text-gray-600">Conversion Rate: <span id="chi-cr-a" class="font-medium">10.0%</span></p>
+                    </fieldset>
+
+                    <!-- Group B -->
+                    <fieldset class="border border-gray-300 p-4 rounded-md">
+                        <legend class="px-2 font-medium text-gray-700">Group B (Variant)</legend>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="chi-conv-b" class="block text-sm font-medium text-gray-700">Conversions (B)</label>
+                                <input type="number" id="chi-conv-b" value="120" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label for="chi-vis-b" class="block text-sm font-medium text-gray-700">Visitors (B)</label>
+                                <input type="number" id="chi-vis-b" value="1000" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+                         <p class="mt-3 text-sm text-gray-600">Conversion Rate: <span id="chi-cr-b" class="font-medium">12.0%</span></p>
+                    </fieldset>
+                </div>
+                
+                <button id="calc-chi" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-md transition duration-150 ease-in-out">Calculate</button>
+                
+                <div id="chi-result" class="mt-6 p-4 bg-gray-50 rounded-lg hidden">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-2">Result:</h3>
+                    <p id="chi-message" class="text-xl font-semibold"></p>
+                    <div class="mt-4 space-y-2 text-gray-700">
+                        <p><strong>p-value:</strong> <span id="chi-pvalue"></span></p>
+                        <p><strong>Relative Lift (B vs A):</strong> <span id="chi-lift"></span></p>
+                        <p><strong>Absolute Diff (B - A):</strong> <span id="chi-diff"></span></p>
+                        <p><strong>95% CI for Difference:</strong> [<span id="chi-ci-low"></span>, <span id="chi-ci-high"></span>]</p>
+                        <p><strong>Chi-Squared Value:</strong> <span id="chi-stat"></span></text>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <footer class="text-center mt-6 text-gray-500 text-sm">
+        Statistical formulas adapted from various public domain sources.
+    </footer>
+
+    <script>
+        // --- Tab Navigation ---
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const tabId = button.dataset.tab;
+
+                // Update button active state
+                tabButtons.forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                button.classList.add('active');
+
+                // Show/hide content
+                tabContents.forEach(content => {
+                    if (content.id === tabId) {
+                        content.classList.add('active');
+                    } else {
+                        content.classList.remove('active');
+                    }
+                });
+            });
+        });
+
+        // --- STATISTICAL HELPER FUNCTIONS ---
+        // Source: Approximations and implementations from public domain resources
+        // (e.g., Abramowitz and Stegun, Handbook of Mathematical Functions)
+
+        /**
+         * Log-Gamma function (Lanczos approximation)
+         */
+        function gammaln(x) {
+            const g = 7;
+            const p = [
+                0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+                771.32342877765313, -176.61502916214059, 12.507343278686905,
+                -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+            ];
+            if (x < 0.5) {
+                return Math.PI / (Math.sin(Math.PI * x) * Math.exp(gammaln(1 - x)));
+            }
+            x -= 1;
+            let a = p[0];
+            let t = x + g + 0.5;
+            for (let i = 1; i < p.length; i++) {
+                a += p[i] / (x + i);
+            }
+            return Math.log(a * Math.sqrt(2 * Math.PI)) + (x + 0.5) * Math.log(t) - t;
+        }
+
+        /**
+         * Incomplete Beta Function helper (continued fraction)
+         */
+        function betacf(x, a, b) {
+            const MAXIT = 100;
+            const EPS = 3.0e-7;
+            const FPMIN = 1.0e-30;
+
+            let m = 1;
+            let qab = a + b;
+            let qap = a + 1.0;
+            let qam = a - 1.0;
+            let c = 1.0;
+            let d = 1.0 - qab * x / qap;
+            if (Math.abs(d) < FPMIN) d = FPMIN;
+            d = 1.0 / d;
+            let h = d;
+
+            for (m = 1; m <= MAXIT; m++) {
+                let m2 = 2 * m;
+                let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+                d = 1.0 + aa * d;
+                if (Math.abs(d) < FPMIN) d = FPMIN;
+                c = 1.0 + aa / c;
+                if (Math.abs(c) < FPMIN) c = FPMIN;
+                d = 1.0 / d;
+                h *= d * c;
+                aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+                d = 1.0 + aa * d;
+                if (Math.abs(d) < FPMIN) d = FPMIN;
+                c = 1.0 + aa / c;
+                if (Math.abs(c) < FPMIN) c = FPMIN;
+                d = 1.0 / d;
+                let del = d * c;
+                h *= del;
+                if (Math.abs(del - 1.0) < EPS) break;
+            }
+            return h;
+        }
+
+        /**
+         * Incomplete Beta Function
+         */
+        function betainc(x, a, b) {
+            let bt;
+            if (x < 0.0 || x > 1.0) {
+                return NaN;
+            }
+            if (x === 0.0 || x === 1.0) {
+                bt = 0.0;
+            } else {
+                bt = Math.exp(gammaln(a + b) - gammaln(a) - gammaln(b) + a * Math.log(x) + b * Math.log(1.0 - x));
+            }
+            if (x < (a + 1.0) / (a + b + 2.0)) {
+                return bt * betacf(x, a, b) / a;
+            } else {
+                return 1.0 - bt * betacf(1.0 - x, b, a) / b;
+            }
+        }
+
+        /**
+         * Student's T-distribution CDF
+         * p-value for a given t-score and degrees of freedom
+         */
+        function tCdf(t, df) {
+            if (df <= 0) return NaN;
+            const x = df / (df + t * t);
+            return 1.0 - 0.5 * betainc(x, df / 2.0, 0.5);
+        }
+        
+        /**
+         * Inverse Student's T-distribution (Approximation)
+         * Finds t-score for a given p-value and degrees of freedom
+         */
+        function invT(p, df) {
+            // This is a rough approximation, good for large df
+            // A more precise implementation is very complex
+            if (df > 1000) {
+                return probit(p);
+            }
+            // Simple approximation by iteration
+            let t = 0;
+            let step = 10;
+            let targetP = (p < 0.5) ? p : (1 - p);
+            
+            for(let i = 0; i < 100; i++) {
+                let currentP = tCdf(-Math.abs(t), df);
+                if (Math.abs(currentP - targetP) < 1e-5) break;
+                if (currentP > targetP) {
+                    t -= step;
+                } else {
+                    t += step;
+                }
+                step /= 2;
+            }
+            return (p < 0.5) ? -t : t;
+        }
+
+        /**
+         * Chi-Squared CDF
+         */
+         function chi2Cdf(x, df) {
+            if(x < 0) return 0;
+            return incompleteGamma(x / 2, df / 2);
+         }
+
+        /**
+         * Lower Incomplete Gamma Function
+         */
+        function incompleteGamma(x, a) {
+            const gL = gammaln(a);
+            if (x === 0) return 0;
+            if (x > a + 1) return 1 - incompleteGammaCF(x, a, gL);
+            return incompleteGammaSeries(x, a, gL);
+        }
+
+        function incompleteGammaSeries(x, a, gL) {
+            let ap = a;
+            let sum = 1 / a;
+            let del = sum;
+            for (let n = 1; n < 100; n++) {
+                ap++;
+                del *= x / ap;
+                sum += del;
+                if (Math.abs(del) < Math.abs(sum) * 1e-7) break;
+            }
+            return sum * Math.exp(-x + a * Math.log(x) - gL);
+        }
+
+        function incompleteGammaCF(x, a, gL) {
+            let b = x + 1 - a;
+            let c = 1 / 1e-30;
+            let d = 1 / b;
+            let h = d;
+            for (let i = 1; i < 100; i++) {
+                let an = -i * (i - a);
+                b += 2;
+                d = an * d + b;
+                if(Math.abs(d) < 1e-30) d = 1e-30;
+                c = b + an / c;
+                if(Math.abs(c) < 1e-30) c = 1e-30;
+                d = 1 / d;
+                let del = d * c;
+                h *= del;
+                if (Math.abs(del - 1) < 1e-7) break;
+            }
+            return Math.exp(-x + a * Math.log(x) - gL) * h;
+        }
+
+        /**
+         * Inverse Normal CDF (Probit) - (Abramowitz & Stegun approx 26.2.23)
+         */
+        function probit(p) {
+            if (p <= 0 || p >= 1) return NaN;
+            if (p === 0.5) return 0;
+
+            const c = [2.515517, 0.802853, 0.010328];
+            const d = [1.432788, 0.189269, 0.001308];
+            const t = p < 0.5 ? Math.sqrt(-2.0 * Math.log(p)) : Math.sqrt(-2.0 * Math.log(1.0 - p));
+            
+            let num = c[0] + c[1] * t + c[2] * t * t;
+            let den = 1.0 + d[0] * t + d[1] * t * t + d[2] * t * t * t;
+            let z = t - num / den;
+            
+            return p < 0.5 ? -z : z;
+        }
+
+
+        // --- CALCULATOR LOGIC ---
+
+        // --- Sample Size Calculator ---
+        const calcSSBtn = document.getElementById('calc-ss');
+        const ssEffectType = document.getElementById('ss-effect-type');
+        const ssMdeLabel = document.getElementById('ss-mde-label');
+
+        ssEffectType.addEventListener('change', () => {
+            if (ssEffectType.value === 'relative') {
+                ssMdeLabel.textContent = 'Minimum Relative Effect (%)';
+            } else {
+                ssMdeLabel.textContent = 'Minimum Absolute Effect (p.p. %)'
+            }
+        });
+        
+        calcSSBtn.addEventListener('click', () => {
+            const p1 = parseFloat(document.getElementById('ss-baseline').value) / 100;
+            const mdeValue = parseFloat(document.getElementById('ss-mde').value);
+            const effectType = document.getElementById('ss-effect-type').value;
+            const alpha = parseFloat(document.getElementById('ss-alpha').value);
+            const power = parseFloat(document.getElementById('ss-power').value);
+
+            if (isNaN(p1) || isNaN(mdeValue) || isNaN(alpha) || isNaN(power) || p1 <= 0 || p1 >= 1 || mdeValue <= 0 || alpha <= 0 || alpha >= 1 || power <= 0 || power >= 1) {
+                alert("Please enter valid parameters. Rates and probabilities must be between 0 and 1 (or 0% and 100%). Effect must be > 0.");
+                return;
+            }
+
+            let p2;
+            if (effectType === 'relative') {
+                const mde = mdeValue / 100;
+                p2 = p1 * (1 + mde);
+            } else {
+                // Absolute effect is in percentage points
+                const mde = mdeValue / 100;
+                p2 = p1 + mde;
+            }
+
+            if (p2 >= 1 || p2 <= 0) {
+                alert(`Calculated variant rate (${(p2*100).toFixed(2)}%) is outside the valid range (0-100%). Please check your inputs.`);
+                return;
+            }
+
+            const z_alpha = probit(1 - alpha / 2);
+            const z_beta = probit(power);
+            const delta = p2 - p1;
+            const p_bar = (p1 + p2) / 2;
+            
+            // Evan Miller's formula
+            const n = Math.pow(z_alpha * Math.sqrt(2 * p_bar * (1 - p_bar)) + z_beta * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)), 2) / Math.pow(delta, 2);
+
+            document.getElementById('ss-n').textContent = `${Math.ceil(n).toLocaleString()} per group`;
+            document.getElementById('ss-p1').textContent = (p1 * 100).toFixed(2);
+            document.getElementById('ss-p2').textContent = (p2 * 100).toFixed(2);
+            document.getElementById('ss-result').classList.remove('hidden');
+        });
+
+        // --- Chi-Squared Calculator ---
+        const chiInputs = ['chi-conv-a', 'chi-vis-a', 'chi-conv-b', 'chi-vis-b'];
+        chiInputs.forEach(id => {
+            document.getElementById(id).addEventListener('input', updateChiCR);
+        });
+
+        function updateChiCR() {
+            const conv_a = parseFloat(document.getElementById('chi-conv-a').value);
+            const vis_a = parseFloat(document.getElementById('chi-vis-a').value);
+            const conv_b = parseFloat(document.getElementById('chi-conv-b').value);
+            const vis_b = parseFloat(document.getElementById('chi-vis-b').value);
+
+            if (vis_a > 0) {
+                document.getElementById('chi-cr-a').textContent = (conv_a / vis_a * 100).toFixed(2) + '%';
+            }
+            if (vis_b > 0) {
+                document.getElementById('chi-cr-b').textContent = (conv_b / vis_b * 100).toFixed(2) + '%';
+            }
+        }
+        
+        const calcChiBtn = document.getElementById('calc-chi');
+        calcChiBtn.addEventListener('click', () => {
+            const conv_a = parseInt(document.getElementById('chi-conv-a').value);
+            const vis_a = parseInt(document.getElementById('chi-vis-a').value);
+            const conv_b = parseInt(document.getElementById('chi-conv-b').value);
+            const vis_b = parseInt(document.getElementById('chi-vis-b').value);
+
+            if (isNaN(conv_a) || isNaN(vis_a) || isNaN(conv_b) || isNaN(vis_b) || conv_a < 0 || conv_b < 0 || vis_a <= 0 || vis_b <= 0 || conv_a > vis_a || conv_b > vis_b) {
+                alert("Please enter valid numbers. Conversions must be <= visitors, and visitors must be > 0.");
+                return;
+            }
+
+            const a = conv_a;
+            const b = vis_a - conv_a;
+            const c = conv_b;
+            const d = vis_b - conv_b;
+            const n = vis_a + vis_b;
+
+            // Chi-Squared formula (un-corrected)
+            const chi2 = (n * Math.pow(a * d - b * c, 2)) / ((a + b) * (c + d) * (a + c) * (b + d));
+            const p_value = 1.0 - chi2Cdf(chi2, 1);
+            
+            const p_a = a / (a + b);
+            const p_b = c / (c + d);
+            const diff = p_b - p_a;
+            const lift = (p_b - p_a) / p_a;
+
+            // Confidence Interval for difference (Wald)
+            const alpha = 0.05;
+            const z_crit = probit(1 - alpha / 2);
+            const se_diff = Math.sqrt((p_a * (1 - p_a) / vis_a) + (p_b * (1 - p_b) / vis_b));
+            const margin_error = z_crit * se_diff;
+            const ci_low = diff - margin_error;
+            const ci_high = diff + margin_error;
+
+            const resultEl = document.getElementById('chi-result');
+            const msgEl = document.getElementById('chi-message');
+            if (p_value < alpha) {
+                msgEl.textContent = "Statistically Significant (p < 0.05)";
+                msgEl.className = "text-xl font-semibold text-green-600";
+            } else {
+                msgEl.textContent = "Not Statistically Significant (p >= 0.05)";
+                msgEl.className = "text-xl font-semibold text-red-600";
+            }
+            
+            document.getElementById('chi-pvalue').textContent = p_value.toFixed(5);
+            document.getElementById('chi-lift').textContent = (lift * 100).toFixed(2) + '%';
+            document.getElementById('chi-diff').textContent = (diff * 100).toFixed(3) + ' percentage points';
+            document.getElementById('chi-ci-low').textContent = (ci_low * 100).toFixed(2) + '%';
+            document.getElementById('chi-ci-high').textContent = (ci_high * 100).toFixed(2) + '%';
+            document.getElementById('chi-stat').textContent = chi2.toFixed(4);
+
+            resultEl.classList.remove('hidden');
+        });
+
+        // Initialize CRs on load
+        updateChiCR();
+    </script>
+</body>
+</html>
